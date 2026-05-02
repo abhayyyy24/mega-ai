@@ -1,8 +1,11 @@
 import io
+import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 
-import mediapipe as mp
 import numpy as np
+from mediapipe.tasks import python as mp_python
+from mediapipe.tasks.python import vision as mp_vision
 from PIL import Image
 
 from app.core.config import get_settings
@@ -11,8 +14,22 @@ from app.core.logging import get_logger
 logger = get_logger(__name__)
 settings = get_settings()
 
+MODEL_URL = (
+    "https://storage.googleapis.com/mediapipe-models/"
+    "face_detector/blaze_face_short_range/float16/1/"
+    "blaze_face_short_range.tflite"
+)
+MODEL_PATH = Path(__file__).parent / "blaze_face_short_range.tflite"
 
-# --- Result dataclass -------------------------------------------------
+
+def _ensure_model() -> str:
+    """Downloads the MediaPipe model file if not already present."""
+    if not MODEL_PATH.exists():
+        logger.info("Downloading MediaPipe face detection model...")
+        urllib.request.urlretrieve(MODEL_URL, MODEL_PATH)
+        logger.info("Model downloaded to %s", MODEL_PATH)
+    return str(MODEL_PATH)
+
 
 @dataclass
 class DetectionOutput:
@@ -31,11 +48,9 @@ class DetectionOutput:
     frame_height: int | None = None
 
 
-# --- Detector ---------------------------------------------------------
-
 class FaceDetector:
     """
-    Wraps MediaPipe FaceDetection to provide per-frame detection
+    Wraps MediaPipe Tasks FaceDetector to provide per-frame detection
     without any OpenCV dependency.
 
     Lifecycle:
@@ -49,10 +64,13 @@ class FaceDetector:
     """
 
     def __init__(self) -> None:
-        self._face_detection = mp.solutions.face_detection.FaceDetection(
-            model_selection=0,                          # 0 = short-range (≤2m), best for webcams
+        model_path = _ensure_model()
+
+        options = mp_vision.FaceDetectorOptions(
+            base_options=mp_python.BaseOptions(model_asset_path=model_path),
             min_detection_confidence=settings.max_detection_confidence,
         )
+        self._detector = mp_vision.FaceDetector.create_from_options(options)
         logger.info(
             "FaceDetector initialised (min_confidence=%.2f)",
             settings.max_detection_confidence,
@@ -63,13 +81,6 @@ class FaceDetector:
         Accepts raw JPEG/PNG bytes, runs face detection, and returns
         a DetectionOutput. Never raises — errors are caught and logged,
         returning a no-detection result instead.
-
-        Args:
-            frame_bytes: Raw image bytes from the WebSocket frame.
-
-        Returns:
-            DetectionOutput with face_detected=False if no face found
-            or if an error occurs.
         """
         try:
             image = Image.open(io.BytesIO(frame_bytes)).convert("RGB")
@@ -81,7 +92,12 @@ class FaceDetector:
         rgb_array = np.asarray(image, dtype=np.uint8)
 
         try:
-            results = self._face_detection.process(rgb_array)
+            mp_image = mp_vision.ImageFormat.SRGB
+            mediapipe_image = mp_python.image.Image(
+                image_format=mp_image,
+                data=rgb_array,
+            )
+            results = self._detector.detect(mediapipe_image)
         except Exception as exc:
             logger.warning("MediaPipe detection failed: %s", exc)
             return DetectionOutput(face_detected=False)
@@ -92,19 +108,14 @@ class FaceDetector:
 
         # Assignment assumes only one face — take the first detection
         detection = results.detections[0]
-        confidence = detection.score[0]
+        confidence = detection.categories[0].score
 
-        bbox = detection.location_data.relative_bounding_box
+        bbox = detection.bounding_box
 
-        # MediaPipe returns normalised coords (0.0–1.0) — convert to pixels
-        x = max(0, int(bbox.xmin * frame_width))
-        y = max(0, int(bbox.ymin * frame_height))
-        width = int(bbox.width * frame_width)
-        height = int(bbox.height * frame_height)
-
-        # Clamp so box never exceeds frame boundaries
-        width = min(width, frame_width - x)
-        height = min(height, frame_height - y)
+        x = max(0, bbox.origin_x)
+        y = max(0, bbox.origin_y)
+        width = min(bbox.width, frame_width - x)
+        height = min(bbox.height, frame_height - y)
 
         logger.debug(
             "Face detected: box=(%d,%d,%d,%d) confidence=%.2f",
@@ -123,7 +134,7 @@ class FaceDetector:
         )
 
     def close(self) -> None:
-        self._face_detection.close()
+        self._detector.close()
         logger.info("FaceDetector closed")
 
     def __enter__(self) -> "FaceDetector":
@@ -131,9 +142,6 @@ class FaceDetector:
 
     def __exit__(self, *_) -> None:
         self.close()
-
-
-# --- Module-level singleton -------------------------------------------
 
 
 _detector: FaceDetector | None = None
