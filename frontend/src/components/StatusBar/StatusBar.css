@@ -1,0 +1,113 @@
+@import url("https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap");
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: #0d0d14;
+  border-bottom: 1px solid #1e1e30;
+  font-family: "Share Tech Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  overflow-x: auto;
+  flex-wrap: wrap;
+}
+
+.status-bar__brand {
+  font-family: "Rajdhani", sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.2em;
+  color: #00ff88;
+  text-transform: uppercase;
+  margin-right: 12px;
+  white-space: nowrap;
+}
+
+.status-bar__brand span {
+  color: #0088ff;
+}
+
+.status-bar__divider {
+  width: 1px;
+  height: 16px;
+  background: #2a2a3e;
+  flex-shrink: 0;
+}
+
+.status-bar__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #606075;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  transition: all 200ms ease;
+}
+
+.status-bar__item--connected {
+  color: #00ff88;
+  border-color: rgba(0, 255, 136, 0.15);
+  background: rgba(0, 255, 136, 0.05);
+}
+
+.status-bar__item--connecting {
+  color: #ffaa00;
+  border-color: rgba(255, 170, 0, 0.15);
+  background: rgba(255, 170, 0, 0.05);
+}
+
+.status-bar__item--error {
+  color: #ff4455;
+  border-color: rgba(255, 68, 85, 0.15);
+  background: rgba(255, 68, 85, 0.05);
+}
+
+.status-bar__item--disconnected {
+  color: #606075;
+}
+
+.status-bar__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.status-bar__item--connected .status-bar__dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+.status-bar__item--connecting .status-bar__dot {
+  animation: blink-dot 0.6s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.7); }
+}
+
+@keyframes blink-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.1; }
+}
+
+.status-bar__label {
+  text-transform: uppercase;
+}
+
+.status-bar__session {
+  margin-left: auto;
+  color: #404055;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.status-bar__session span {
+  color: #606075;
+}
