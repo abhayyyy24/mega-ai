@@ -1,0 +1,73 @@
+services:
+
+  db:
+    image: postgres:16-alpine
+    container_name: megaai_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-megaai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-megaai_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-megaai_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-megaai} -d ${POSTGRES_DB:-megaai_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - megaai_network
+
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: megaai_backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-megaai}:${POSTGRES_PASSWORD:-megaai_secret}@db:5432/${POSTGRES_DB:-megaai_db}
+      POSTGRES_HOST: db
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - megaai_network
+
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: megaai_frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - megaai_network
+
+
+volumes:
+  postgres_data:
+    driver: local
+
+
+networks:
+  megaai_network:
+    driver: bridge
