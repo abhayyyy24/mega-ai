@@ -19,7 +19,7 @@ class ROIRecord(Base):
 
     __tablename__ = "roi_records"
 
-    # --- Primary key --------------------------------------------------
+    # --- Primary key 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
@@ -27,7 +27,7 @@ class ROIRecord(Base):
         nullable=False,
     )
 
-    # --- Session identification ---------------------------------------
+    # --- Session identification 
     session_id: Mapped[str] = mapped_column(
         String(64),
         nullable=False,
@@ -35,7 +35,7 @@ class ROIRecord(Base):
         comment="Groups all detections belonging to one streaming session",
     )
 
-    # --- Bounding box (axis-aligned, pixel coordinates) ---------------
+    # --- Bounding box 
     roi_x: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
@@ -57,7 +57,7 @@ class ROIRecord(Base):
         comment="Height of bounding box in pixels",
     )
 
-    # --- Frame metadata -----------------------------------------------
+    
     frame_width: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
@@ -74,7 +74,7 @@ class ROIRecord(Base):
         comment="Detection confidence score returned by MediaPipe (0.0 - 1.0)",
     )
 
-    # --- Timestamps ---------------------------------------------------
+   
     detected_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -82,7 +82,7 @@ class ROIRecord(Base):
         comment="UTC timestamp when this detection was recorded",
     )
 
-    # --- Composite index for efficient session queries ----------------
+    
     __table_args__ = (
         Index("ix_roi_records_session_detected", "session_id", "detected_at"),
     )

@@ -97,9 +97,6 @@ async def list_sessions(
     Returns a list of all unique session IDs that have at least
     one ROI record stored in the database.
 
-    Useful for the frontend to populate a session picker dropdown
-    or for debugging purposes.
-
     URL: GET /roi/sessions
     """
     from sqlalchemy import select, distinct

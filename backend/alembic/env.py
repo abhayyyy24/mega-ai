@@ -9,7 +9,7 @@ from alembic import context
 
 from app.core.config import get_settings
 from app.db.database import Base
-from app.db import models  # noqa: F401 — ensures models are registered on Base.metadata
+from app.db import models  
 
 config = context.config
 settings = get_settings()

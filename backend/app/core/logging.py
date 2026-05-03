@@ -19,11 +19,11 @@ def setup_logging() -> None:
     root_logger = logging.getLogger()
     root_logger.setLevel(log_level)
 
-    # Avoid adding duplicate handlers on reload
+    
     if not root_logger.handlers:
         root_logger.addHandler(handler)
 
-    # Silence noisy third-party loggers
+    
     logging.getLogger("mediapipe").setLevel(logging.WARNING)
     logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 

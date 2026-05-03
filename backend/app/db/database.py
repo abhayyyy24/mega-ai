@@ -14,35 +14,35 @@ logger = get_logger(__name__)
 settings = get_settings()
 
 
-# --- Engine -----------------------------------------------------------
+# --- Engine 
 
 engine = create_async_engine(
     settings.database_url,
-    echo=settings.debug,        # logs all SQL when DEBUG=true
+    echo=settings.debug,        
     pool_size=10,
     max_overflow=20,
-    pool_pre_ping=True,         # drops stale connections automatically
+    pool_pre_ping=True,        
 )
 
 
-# --- Session factory --------------------------------------------------
+# --- Session factory 
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
     class_=AsyncSession,
-    expire_on_commit=False,     # avoids lazy-load errors after commit
+    expire_on_commit=False,     
     autocommit=False,
     autoflush=False,
 )
 
 
-# --- Base class for all ORM models ------------------------------------
+# --- Base class for all ORM models 
 
 class Base(DeclarativeBase):
     pass
 
 
-# --- Dependency for FastAPI routes ------------------------------------
+# --- Dependency for FastAPI routes 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:
@@ -56,11 +56,11 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             await session.close()
 
 
-# --- Startup / shutdown helpers called from main.py ------------------
+# --- Startup / shutdown helpers called from main.py
 
 async def connect_db() -> None:
     logger.info("Connecting to database at %s", settings.postgres_host)
-    # Verify connectivity by acquiring and releasing a connection
+    
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     logger.info("Database connection established")

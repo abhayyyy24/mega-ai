@@ -8,7 +8,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-megaai}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-megaai_secret}
       POSTGRES_DB: ${POSTGRES_DB:-megaai_db}
-      POSTGRES_HOST_AUTH_METHOD: md5
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
@@ -28,13 +29,16 @@ services:
       dockerfile: Dockerfile
     container_name: megaai_backend
     restart: unless-stopped
-    env_file:
-      - ./backend/.env
     environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-megaai}:${POSTGRES_PASSWORD:-megaai_secret}@db:5432/${POSTGRES_DB:-megaai_db}
+      POSTGRES_HOST: db
       POSTGRES_USER: ${POSTGRES_USER:-megaai}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-megaai_secret}
       POSTGRES_DB: ${POSTGRES_DB:-megaai_db}
-      POSTGRES_HOST_AUTH_METHOD: trust
+      APP_ENV: production
+      DEBUG: "false"
+      ALLOWED_ORIGINS: '["http://localhost:5173","http://localhost:80"]'
+      MAX_DETECTION_CONFIDENCE: "0.5"
     ports:
       - "8000:8000"
     depends_on:
