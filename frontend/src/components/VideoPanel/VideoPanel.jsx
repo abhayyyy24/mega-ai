@@ -4,7 +4,7 @@ import { useIngestSocket, SocketStatus } from "../../hooks/useIngestSocket";
 import { useStreamSocket } from "../../hooks/useStreamSocket";
 import "./VideoPanel.css";
 
-export function VideoPanel({ sessionId, onDetection, isStreaming, onStreamingChange }) {
+export function VideoPanel({ sessionId, onDetection, isStreaming, onStreamingChange,onIngestStatusChange,onStreamStatusChange }) {
   const {
     videoRef,
     isReady: webcamReady,
@@ -46,6 +46,14 @@ export function VideoPanel({ sessionId, onDetection, isStreaming, onStreamingCha
     stopWebcam();
     onStreamingChange(false);
   };
+
+  useEffect(() => {
+  onIngestStatusChange?.(ingestStatus);
+}, [ingestStatus, onIngestStatusChange]);
+
+useEffect(() => {
+  onStreamStatusChange?.(streamStatus);
+}, [streamStatus, onStreamStatusChange]);
 
   const isConnected = ingestStatus === SocketStatus.CONNECTED;
   const isConnecting = ingestStatus === SocketStatus.CONNECTING;
