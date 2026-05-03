@@ -14,7 +14,8 @@ from app.db import models  # noqa: F401 — ensures models are registered on Bas
 config = context.config
 settings = get_settings()
 
-# Override the sqlalchemy.url from alembic.ini with the real URL from settings
+print("ACTUAL DATABASE URL FROM SETTINGS:", settings.database_url)
+
 config.set_main_option("sqlalchemy.url", settings.database_url)
 
 if config.config_file_name is not None:

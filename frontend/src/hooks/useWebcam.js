@@ -14,7 +14,6 @@ const DEFAULT_CONSTRAINTS = {
 export function useWebcam() {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
-
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState(null);
 
@@ -27,17 +26,23 @@ export function useWebcam() {
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia(
-        DEFAULT_CONSTRAINTS
-      );
-
+      const stream = await navigator.mediaDevices.getUserMedia(DEFAULT_CONSTRAINTS);
       streamRef.current = stream;
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-        setIsReady(true);
-      }
+      await new Promise((resolve) => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.onloadedmetadata = () => {
+            videoRef.current.play().then(() => {
+              setIsReady(true);
+              resolve();
+            });
+          };
+        } else {
+          resolve();
+        }
+      });
+
     } catch (err) {
       if (err.name === "NotAllowedError") {
         setError("Camera permission denied. Please allow camera access.");
@@ -57,31 +62,26 @@ export function useWebcam() {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
-
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
-
     setIsReady(false);
     setError(null);
   }, []);
 
   const captureFrame = useCallback(() => {
-    const video = videoRef.current;
+  const video = videoRef.current;
+  if (!video || video.readyState < 2 || video.videoWidth === 0) return null;
 
-    if (!video || !isReady) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth || STREAM.videoWidth;
+  canvas.height = video.videoHeight || STREAM.videoHeight;
 
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth || STREAM.videoWidth;
-    canvas.height = video.videoHeight || STREAM.videoHeight;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}, []);
 
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-    return canvas;
-  }, [isReady]);
-
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       stop();

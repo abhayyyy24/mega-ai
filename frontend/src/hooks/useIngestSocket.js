@@ -36,8 +36,10 @@ export function useIngestSocket(sessionId, captureFrame) {
   }, [stopSending]);
 
   const startSending = useCallback(() => {
-    stopSending();
+  stopSending();
 
+  // Small delay to ensure webcam is ready before sending frames
+  setTimeout(() => {
     intervalRef.current = setInterval(() => {
       const socket = socketRef.current;
 
@@ -50,9 +52,7 @@ export function useIngestSocket(sessionId, captureFrame) {
         (blob) => {
           if (!blob) return;
           blob.arrayBuffer().then((buffer) => {
-            if (
-              socketRef.current?.readyState === WebSocket.OPEN
-            ) {
+            if (socketRef.current?.readyState === WebSocket.OPEN) {
               socketRef.current.send(buffer);
             }
           });
@@ -61,7 +61,8 @@ export function useIngestSocket(sessionId, captureFrame) {
         STREAM.jpegQuality
       );
     }, STREAM.frameInterval);
-  }, [captureFrame, stopSending]);
+  }, 1000);
+}, [captureFrame, stopSending]);
 
   const connect = useCallback(() => {
     if (!sessionId) return;

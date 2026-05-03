@@ -92,9 +92,9 @@ class FaceDetector:
         rgb_array = np.asarray(image, dtype=np.uint8)
 
         try:
-            mp_image = mp_vision.ImageFormat.SRGB
-            mediapipe_image = mp_python.image.Image(
-                image_format=mp_image,
+            import mediapipe as mp
+            mediapipe_image = mp.Image(
+                image_format=mp.ImageFormat.SRGB,
                 data=rgb_array,
             )
             results = self._detector.detect(mediapipe_image)

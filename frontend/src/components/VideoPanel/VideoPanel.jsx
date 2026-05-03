@@ -35,9 +35,11 @@ export function VideoPanel({ sessionId, onDetection, isStreaming, onStreamingCha
 
   const handleStart = async () => {
     await startWebcam();
+    setTimeout(() => {
     connectIngest();
     connectStream();
-    onStreamingChange(true);
+  }, 500);
+  onStreamingChange(true);
   };
 
   const handleStop = () => {
